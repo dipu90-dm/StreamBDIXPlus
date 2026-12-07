@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Bottom corners follow the card's 24dp radius minus its 2dp inset, so the black log area stays inside the border. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/terminal_black" />
+    <corners
+        android:bottomLeftRadius="22dp"
+        android:bottomRightRadius="22dp"
+        android:topLeftRadius="0dp"
+        android:topRightRadius="0dp" />
 </shape>
