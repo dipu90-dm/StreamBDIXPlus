@@ -33,32 +33,48 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif"
-            android:maxLines="1"
             android:text="@string/app_tagline"
             android:textColor="@color/text_dim"
             android:textSize="@dimen/body_text" />
-    </LinearLayout>
 
-    <TextView
-        android:id="@+id/tvAppVersion"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:background="@drawable/pill_version"
-        android:fontFamily="sans-serif-medium"
-        android:paddingBottom="5dp"
-        android:paddingEnd="14dp"
-        android:paddingStart="14dp"
-        android:paddingTop="5dp"
-        android:text="v1.6.0"
-        android:textColor="@color/version_text"
-        android:textSize="14sp" />
+        <TextView
+            android:id="@+id/tvAppVersion"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/pill_version"
+            android:fontFamily="sans-serif-medium"
+            android:paddingBottom="3dp"
+            android:paddingEnd="14dp"
+            android:paddingStart="14dp"
+            android:paddingTop="3dp"
+            android:text="v1.5.3"
+            android:textColor="@color/text"
+            android:textSize="13sp" />
+    </LinearLayout>
 
     <ImageButton
         android:id="@+id/btnSettings"
-        style="@style/IconButton"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        android:layout_marginStart="8dp"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
+        android:background="@drawable/bg_round_button"
         android:contentDescription="@string/cd_settings"
-        android:src="@drawable/ic_gear" />
+        android:focusable="true"
+        android:padding="12dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_gear"
+        android:tint="@color/text" />
+
+    <ImageButton
+        android:id="@+id/btnInfo"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
+        android:layout_marginStart="10dp"
+        android:background="@drawable/bg_round_button"
+        android:contentDescription="@string/cd_info"
+        android:focusable="true"
+        android:padding="12dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_info"
+        android:tint="@color/text" />
 </LinearLayout>

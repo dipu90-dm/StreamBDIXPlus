@@ -24,15 +24,21 @@
             android:layout_marginTop="20dp" />
 
         <include
+            layout="@layout/part_terminal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" />
+
+        <include
             layout="@layout/part_actions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp" />
 
         <include
-            layout="@layout/part_terminal"
+            layout="@layout/part_footer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp" />
+            android:layout_marginTop="26dp" />
     </LinearLayout>
 </ScrollView>

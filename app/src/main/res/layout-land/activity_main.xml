@@ -1,382 +1,72 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TV / landscape layout: header, two columns (status | buttons), live terminal underneath. -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_gradient"
-    android:clipToPadding="false"
-    android:fillViewport="true">
+    android:baselineAligned="false"
+    android:orientation="horizontal"
+    android:paddingBottom="20dp"
+    android:paddingEnd="@dimen/land_padding_h"
+    android:paddingStart="@dimen/land_padding_h"
+    android:paddingTop="24dp">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingBottom="20dp"
-        android:paddingEnd="@dimen/land_padding_h"
-        android:paddingStart="@dimen/land_padding_h"
-        android:paddingTop="20dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_logo" />
-
-            <TextView
-                android:id="@+id/tvTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:fontFamily="sans-serif-medium"
-                android:maxLines="1"
-                android:text="@string/header_title"
-                android:textColor="@color/text"
-                android:textSize="24sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvAppVersion"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:fontFamily="sans-serif"
-                android:text="v1.6.0"
-                android:textColor="@color/text_dim"
-                android:textSize="14sp" />
-
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
-            <TextView
-                android:id="@+id/tvPill"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/pill_status"
-                android:backgroundTint="#332ED8A3"
-                android:fontFamily="sans-serif-medium"
-                android:paddingBottom="4dp"
-                android:paddingEnd="14dp"
-                android:paddingStart="14dp"
-                android:paddingTop="4dp"
-                android:text="@string/status_idle"
-                android:textColor="@color/status_ok"
-                android:textSize="16sp" />
-
-            <ImageButton
-                android:id="@+id/btnSettings"
-                style="@style/IconButton"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:layout_marginStart="10dp"
-                android:contentDescription="@string/cd_settings"
-                android:src="@drawable/ic_gear" />
-        </LinearLayout>
+    <ScrollView
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:focusable="false"
+        android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
+            android:orientation="vertical"
+            android:paddingBottom="8dp"
+            android:paddingEnd="12dp"
+            android:paddingStart="12dp">
 
-            <!-- Left column: server status -->
-            <LinearLayout
-                android:id="@+id/statusCard"
-                android:layout_width="0dp"
+            <include layout="@layout/part_header" />
+
+            <include
+                layout="@layout/part_status"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:background="@drawable/status_card"
-                android:orientation="vertical"
-                android:padding="20dp">
+                android:layout_marginTop="18dp" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif"
-                    android:text="@string/server_status"
-                    android:textColor="@color/text_dim"
-                    android:textSize="15sp" />
-
-                <TextView
-                    android:id="@+id/tvStatus"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:fontFamily="sans-serif-medium"
-                    android:maxLines="2"
-                    android:text="@string/title_ready"
-                    android:textColor="@color/text"
-                    android:textSize="32sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvMessage"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:fontFamily="sans-serif"
-                    android:textColor="@color/text_dim"
-                    android:textSize="14sp"
-                    android:visibility="gone" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        style="@style/StatLabel"
-                        android:text="@string/stat_uptime" />
-
-                    <TextView
-                        android:id="@+id/tvUptime"
-                        style="@style/StatValue"
-                        android:layout_marginStart="6dp"
-                        android:layout_marginTop="0dp"
-                        android:textSize="16sp" />
-
-                    <TextView
-                        style="@style/StatLabel"
-                        android:layout_marginStart="12dp"
-                        android:text="@string/stat_pid" />
-
-                    <TextView
-                        android:id="@+id/tvPid"
-                        style="@style/StatValue"
-                        android:layout_marginStart="6dp"
-                        android:layout_marginTop="0dp"
-                        android:textSize="16sp" />
-
-                    <TextView
-                        style="@style/StatLabel"
-                        android:layout_marginStart="12dp"
-                        android:text="@string/stat_version" />
-
-                    <TextView
-                        android:id="@+id/tvVersion"
-                        style="@style/StatValue"
-                        android:layout_marginStart="6dp"
-                        android:layout_marginTop="0dp"
-                        android:textSize="16sp" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/tvUpdate"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:fontFamily="sans-serif"
-                    android:textColor="@color/text_dim"
-                    android:textSize="14sp"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/tvHealth"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:fontFamily="sans-serif-medium"
-                    android:textColor="@color/text_dim"
-                    android:textSize="14sp"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/tvCrash"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:fontFamily="sans-serif-medium"
-                    android:textColor="@color/status_warn"
-                    android:textSize="14sp"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/tvUrl"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="-8dp"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_focusable"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:fontFamily="sans-serif"
-                    android:paddingBottom="6dp"
-                    android:paddingEnd="12dp"
-                    android:paddingStart="12dp"
-                    android:paddingTop="6dp"
-                    android:text="http://127.0.0.1:7001"
-                    android:textColor="@color/link"
-                    android:textSize="18sp" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:background="@drawable/tile_stat"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingBottom="2dp"
-                    android:paddingEnd="4dp"
-                    android:paddingStart="12dp"
-                    android:paddingTop="2dp">
-
-                    <ImageView
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_link"
-                        android:tint="@color/link" />
-
-                    <TextView
-                        android:id="@+id/tvManifest"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="127.0.0.1:7001/manifest.json"
-                        android:textColor="@color/text"
-                        android:textSize="15sp" />
-
-                    <ImageButton
-                        android:id="@+id/btnManifest"
-                        style="@style/IconButton"
-                        android:contentDescription="@string/cd_copy_link"
-                        android:src="@drawable/ic_copy" />
-
-                    <ImageButton
-                        android:id="@+id/btnQr"
-                        style="@style/IconButton"
-                        android:contentDescription="@string/cd_qr"
-                        android:src="@drawable/ic_qr" />
-                </LinearLayout>
-
-                <Button
-                    android:id="@+id/btnStremio"
-                    style="@style/PillButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="46dp"
-                    android:layout_marginTop="8dp"
-                    android:drawableStart="@drawable/ic_play_outline"
-                    android:text="@string/btn_add_stremio"
-                    android:visibility="gone" />
-            </LinearLayout>
-
-            <!-- Right column: buttons -->
-            <LinearLayout
-                android:layout_width="0dp"
+            <include
+                layout="@layout/part_terminal"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="18dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <LinearLayout
-                    android:id="@+id/btnStart"
-                    style="@style/MainAction"
-                    android:layout_width="match_parent"
-                    android:layout_height="66dp"
-                    android:background="@drawable/button_primary">
-
-                    <requestFocus />
-
-                    <TextView
-                        style="@style/MainActionText"
-                        android:text="@string/btn_start"
-                        android:textColor="@color/on_primary"
-                        android:textSize="22sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/btnStop"
-                    style="@style/MainAction"
-                    android:layout_width="match_parent"
-                    android:layout_height="60dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/button_secondary">
-
-                    <TextView
-                        style="@style/MainActionText"
-                        android:text="@string/btn_stop"
-                        android:textColor="@color/text"
-                        android:textSize="20sp"
-                        android:textStyle="normal" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:baselineAligned="false"
-                    android:orientation="horizontal">
-
-                    <LinearLayout
-                        android:id="@+id/btnStatus"
-                        style="@style/MainAction"
-                        android:layout_width="0dp"
-                        android:layout_height="58dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/button_secondary">
-
-                        <TextView
-                            style="@style/MainActionText"
-                            android:text="@string/btn_status"
-                            android:textColor="@color/text"
-                            android:textSize="18sp"
-                            android:textStyle="normal" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/btnSetup"
-                        style="@style/MainAction"
-                        android:layout_width="0dp"
-                        android:layout_height="58dp"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/button_secondary">
-
-                        <TextView
-                            style="@style/MainActionText"
-                            android:text="@string/btn_setup"
-                            android:textColor="@color/text"
-                            android:textSize="18sp"
-                            android:textStyle="normal" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/btnTermux"
-                        style="@style/MainAction"
-                        android:layout_width="0dp"
-                        android:layout_height="58dp"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/button_secondary">
-
-                        <TextView
-                            style="@style/MainActionText"
-                            android:text="@string/btn_termux"
-                            android:textColor="@color/text"
-                            android:textSize="18sp"
-                            android:textStyle="normal" />
-                    </LinearLayout>
-                </LinearLayout>
-            </LinearLayout>
+                android:layout_marginTop="14dp" />
         </LinearLayout>
+    </ScrollView>
 
-        <include
-            layout="@layout/part_terminal"
+    <ScrollView
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="24dp"
+        android:layout_weight="0.85"
+        android:clipToPadding="false"
+        android:paddingEnd="12dp"
+        android:paddingStart="12dp"
+        android:scrollbars="none">
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" />
-    </LinearLayout>
-</ScrollView>
+            android:orientation="vertical">
+
+            <include
+                layout="@layout/part_actions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <include
+                layout="@layout/part_footer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>
