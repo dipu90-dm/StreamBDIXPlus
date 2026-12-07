@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/icon.png" width="120" alt="StreamBDIX+ Launcher icon">
+  <img src="docs/banner.png" width="420" alt="StreamBDIX+ Launcher banner">
 </p>
 
 <h1 align="center">StreamBDIX+ Launcher</h1>

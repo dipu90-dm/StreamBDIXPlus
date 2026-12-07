@@ -210,7 +210,7 @@ public class ServerService extends Service {
                 new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder b = new Notification.Builder(this, CHANNEL)
-                .setSmallIcon(R.drawable.ic_play_outline)
+                .setSmallIcon(R.drawable.ic_stat_chevrons)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setContentIntent(open)
