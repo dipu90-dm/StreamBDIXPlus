@@ -4,35 +4,25 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.ColorStateList;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.Settings;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
-import android.text.style.LeadingMarginSpan;
 import android.text.style.UnderlineSpan;
 import android.view.View;
-import android.view.ViewGroup;
-import android.view.Window;
-import android.widget.Button;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -40,10 +30,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.security.SecureRandom;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -52,18 +39,17 @@ import java.util.regex.Pattern;
 
 public class MainActivity extends Activity {
 
-    private enum Purpose { REFRESH, START, START_BG, STOP, INSTALL, PROBE }
+    private enum Purpose { REFRESH, START, START_BG, STOP, INSTALL, HEALTH, LATEST }
 
     private static final int REQ_PERMISSION = 1001;
     private static final long RESULT_TIMEOUT_MS = 15000L;
-    private static final long PROBE_TIMEOUT_MS = 7000L;
+    private static final long HEALTH_TIMEOUT_MS = 12000L;
+    private static final long LATEST_TIMEOUT_MS = 40000L;      // "npm view" can be slow
+    private static final long LATEST_EVERY_MS = 30L * 60L * 1000L;
     private static final long AUTO_REFRESH_MS = 5000L;
     private static final String PREVIEW_MARKER = "@@PREVIEW@@";
     private static final String DEFAULT_PORT = "7001";
     private static final String DASH = "\u2014";
-    private static final String PREFS = "launcher";
-    private static final String PREF_SCRIPT_FOR = "script_for_version";
-    private static final int MAX_LOG_LINES = 300;
     private static final int MAX_LINE_CHARS = 300;
     private static final Pattern ANSI_PATTERN = Pattern.compile("\u001B\\[[0-9;?]*[ -/]*[@-~]");
     private static final Pattern BORDER_ONLY = Pattern.compile("^[-=_*+|~#.:\\s]+$");
@@ -80,38 +66,36 @@ public class MainActivity extends Activity {
     private Purpose queuedAfterPermission;
     private Dialog activeDialog;
 
+    // Views. The phone layout and the TV layout share most ids; the rest can be null.
     private TextView statusView;
-    private TextView detailView;
     private TextView messageView;
     private TextView previewView;
     private TextView pillView;
     private TextView uptimeView;
     private TextView pidView;
     private TextView versionView;
-    private TextView lastStartedView;
     private TextView urlView;
-    private TextView connView;
-    private View statusCard;
+    private TextView manifestView;
+    private TextView updateView;
+    private TextView healthView;
+    private TextView crashView;
     private View statusRing;
-    private View lastDot;
+    private View connDot;
     private View terminalBody;
     private View collapseButton;
+    private View stremioButton;
     private ImageView statusIcon;
     private ScrollView logScroll;
-    private Switch autoScrollSwitch;
 
     private String appVersion = "";
+    private String appliedLanguage = "";
     private String serverPort = DEFAULT_PORT;
     private String lastPreview = "";
-    private boolean autoScroll = true;
+    private String installedVersion = "";
     private boolean autoInstallTried;
-    private long startedEpoch;                         // seconds, 0 = unknown / not running
-
-    // Live terminal: every line seen so far with the time the launcher first saw it.
-    private final List<String[]> logEntries = new ArrayList<>();   // {time, text}
-    private List<String> lastWindow = new ArrayList<>();
-    private int clearedUpTo;
-    private TextView manifestView;
+    private boolean wasRunning;             // server was seen running on the last check
+    private boolean requestHealth;          // Status button: run the health test after the refresh
+    private long startedEpoch;              // seconds, 0 = unknown / not running
 
     private final Runnable uptimeTicker = new Runnable() {
         @Override public void run() {
@@ -127,8 +111,11 @@ public class MainActivity extends Activity {
             Purpose p = pendingPurpose;
             pendingPurpose = null;
             pendingRequestId = 0;
-            if (p == Purpose.PROBE) {
-                showSetupManual(R.string.setup_why_blocked);
+            if (p == Purpose.LATEST) {
+                scheduleRefresh();
+            } else if (p == Purpose.HEALTH) {
+                setHealth(getString(R.string.health_fail, "timeout"), R.color.status_error);
+                scheduleRefresh();
             } else {
                 showError(getString(R.string.err_timeout));
             }
@@ -143,7 +130,7 @@ public class MainActivity extends Activity {
         }
     };
 
-    /** After Stop Server: closes Termux itself (no result is expected; the process is gone afterwards). */
+    /** After Stop: closes Termux itself (no result is expected; the process is gone afterwards). */
     private final Runnable closeTermuxRunnable = new Runnable() {
         @Override public void run() {
             if (TermuxBridge.isTermuxInstalled(MainActivity.this)
@@ -176,30 +163,35 @@ public class MainActivity extends Activity {
     // ---- lifecycle ----
 
     @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(LocaleHelper.wrap(base));
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        appliedLanguage = Prefs.language(this);
 
         statusView = findViewById(R.id.tvStatus);
-        detailView = findViewById(R.id.tvDetail);
         messageView = findViewById(R.id.tvMessage);
         previewView = findViewById(R.id.tvPreview);
         pillView = findViewById(R.id.tvPill);
         uptimeView = findViewById(R.id.tvUptime);
         pidView = findViewById(R.id.tvPid);
         versionView = findViewById(R.id.tvVersion);
-        lastStartedView = findViewById(R.id.tvLastStarted);
-        urlView = findViewById(R.id.tvUrl);
+        urlView = findViewById(R.id.tvUrl);                 // TV layout only
         manifestView = findViewById(R.id.tvManifest);
-        connView = findViewById(R.id.tvConn);
-        statusCard = findViewById(R.id.statusCard);
-        statusRing = findViewById(R.id.statusRing);
-        lastDot = findViewById(R.id.lastDot);
+        updateView = findViewById(R.id.tvUpdate);
+        healthView = findViewById(R.id.tvHealth);
+        crashView = findViewById(R.id.tvCrash);
+        statusRing = findViewById(R.id.statusRing);         // phone layout only
+        statusIcon = findViewById(R.id.statusIcon);         // phone layout only
+        connDot = findViewById(R.id.connDot);
         terminalBody = findViewById(R.id.terminalBody);
         collapseButton = findViewById(R.id.btnCollapse);
-        statusIcon = findViewById(R.id.statusIcon);
+        stremioButton = findViewById(R.id.btnStremio);
         logScroll = findViewById(R.id.logScroll);
-        autoScrollSwitch = findViewById(R.id.swAutoScroll);
 
         appVersion = readAppVersion();
         String titleText = getString(R.string.header_title);
@@ -208,34 +200,43 @@ public class MainActivity extends Activity {
                 titleText.length() - 1, titleText.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         ((TextView) findViewById(R.id.tvTitle)).setText(title);
         ((TextView) findViewById(R.id.tvAppVersion)).setText("v" + appVersion);
-        ((TextView) findViewById(R.id.tvFooter)).setText(getString(R.string.footer_title, appVersion));
 
-        findViewById(R.id.btnStart).setOnClickListener(v -> perform(Purpose.START));
+        findViewById(R.id.btnStart).setOnClickListener(v -> {
+            Watchdog.setUserStopped(this, false);
+            perform(Purpose.START);
+        });
         findViewById(R.id.btnStop).setOnClickListener(v -> confirmStop());
-        findViewById(R.id.btnStatus).setOnClickListener(v -> perform(Purpose.REFRESH));
-        findViewById(R.id.btnSetup).setOnClickListener(v -> startSetup());
-        findViewById(R.id.btnInstall).setOnClickListener(v -> perform(Purpose.INSTALL));
+        findViewById(R.id.btnStatus).setOnClickListener(v -> {
+            requestHealth = true;
+            perform(Purpose.REFRESH);
+        });
+        findViewById(R.id.btnSetup).setOnClickListener(
+                v -> startActivity(new Intent(this, DiagnosticsActivity.class)));
         findViewById(R.id.btnTermux).setOnClickListener(v -> openTermuxUi());
-        findViewById(R.id.btnSettings).setOnClickListener(v -> showSettings());
-        findViewById(R.id.btnInfo).setOnClickListener(v -> showAbout());
-        findViewById(R.id.btnUrl).setOnClickListener(v -> openWebUi());
+        findViewById(R.id.btnSettings).setOnClickListener(
+                v -> startActivity(new Intent(this, SettingsActivity.class)));
+        if (urlView != null) urlView.setOnClickListener(v -> openWebUi());
         findViewById(R.id.btnManifest).setOnClickListener(
-                v -> copyToClipboard(manifestUrl(), R.string.toast_manifest_copied));
-        findViewById(R.id.btnCopy).setOnClickListener(v -> {
-            String text = visibleLogText();
+                v -> Ui.copy(this, manifestUrl(), R.string.toast_manifest_copied));
+        findViewById(R.id.btnQr).setOnClickListener(v -> showQr());
+        stremioButton.setOnClickListener(v -> openStremio());
+        View copy = findViewById(R.id.btnCopy);
+        copy.setOnClickListener(v -> {
+            String text = LogStore.visibleText();
             if (text.isEmpty()) return;
-            copyToClipboard(text, R.string.toast_log_copied);
+            Ui.copy(this, text, R.string.toast_log_copied);
+        });
+        copy.setOnLongClickListener(v -> {
+            LogExport.export(this);
+            return true;
         });
         findViewById(R.id.btnClear).setOnClickListener(v -> clearLogs());
         collapseButton.setOnClickListener(v -> toggleTerminal());
-        autoScrollSwitch.setOnCheckedChangeListener((button, checked) -> {
-            autoScroll = checked;
-            if (checked) scrollLogToEnd();
-        });
 
         clearStats();
         showState(getString(R.string.status_idle), getString(R.string.detail_idle), R.color.status_neutral);
         showPreview(getString(R.string.preview_empty));
+        updateCrashNote();
     }
 
     @Override
@@ -253,14 +254,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (!appliedLanguage.equals(Prefs.language(this))) {
+            recreate();                       // language changed in Settings
+            return;
+        }
+        updateCrashNote();
         if (pendingPurpose != null || activeDialog != null) return;
         if (!TermuxBridge.isTermuxInstalled(this)) {
             showError(getString(R.string.err_termux_missing));
         } else if (!TermuxBridge.hasRunCommandPermission(this)) {
             showState(getString(R.string.status_idle), getString(R.string.msg_permission_needed),
                     R.color.status_warn);
-        } else if (!autoInstallTried && !getPrefs().getString(PREF_SCRIPT_FOR, "").equals(appVersion)) {
-            // New launcher version: put the matching helper script into Termux first (once).
+        } else if (!autoInstallTried && !Prefs.sp(this).getString(Prefs.KEY_SCRIPT_FOR, "").equals(appVersion)) {
+            // New launcher version (or "Reinstall helper script"): put the matching script into Termux first.
             autoInstallTried = true;
             perform(Purpose.INSTALL);
         } else {
@@ -281,6 +287,8 @@ public class MainActivity extends Activity {
         handler.removeCallbacks(uptimeTicker);
         pendingPurpose = null;
         pendingRequestId = 0;
+        requestHealth = false;
+        autoInstallTried = false;
         dismissDialog();
     }
 
@@ -340,11 +348,22 @@ public class MainActivity extends Activity {
         perform(purpose, false);
     }
 
+    private void cancelPending() {
+        handler.removeCallbacks(timeoutRunnable);
+        pendingPurpose = null;
+        pendingRequestId = 0;
+    }
+
     /** silent = background auto-refresh: no "working" flicker, no "busy" toast. */
     private void perform(Purpose purpose, boolean silent) {
         if (pendingPurpose != null) {
-            if (!silent) Toast.makeText(this, R.string.msg_busy, Toast.LENGTH_SHORT).show();
-            return;
+            boolean background = pendingPurpose == Purpose.LATEST || pendingPurpose == Purpose.HEALTH;
+            if (!silent && background) {
+                cancelPending();               // a person's tap beats a slow background check
+            } else {
+                if (!silent) Toast.makeText(this, R.string.msg_busy, Toast.LENGTH_SHORT).show();
+                return;
+            }
         }
         if (!ensureReady(purpose)) return;
 
@@ -368,18 +387,32 @@ public class MainActivity extends Activity {
             case START_BG:
                 error = TermuxBridge.runBackground(this, "start-bg", resultIntent);
                 break;
+            case HEALTH:
+                error = TermuxBridge.runScript(this, resultIntent, "health", serverPort);
+                break;
+            case LATEST:
+                error = TermuxBridge.runScript(this, resultIntent, "latest");
+                break;
             default: // REFRESH and START both begin with a status check
                 error = TermuxBridge.runBackground(this, "status", resultIntent);
                 break;
         }
         if (error != null) {
+            if (purpose == Purpose.LATEST) return;
             showError(error);
             return;
         }
         pendingRequestId = id;
         pendingPurpose = purpose;
-        handler.postDelayed(timeoutRunnable, RESULT_TIMEOUT_MS);
+        long timeout = purpose == Purpose.LATEST ? LATEST_TIMEOUT_MS
+                : purpose == Purpose.HEALTH ? HEALTH_TIMEOUT_MS : RESULT_TIMEOUT_MS;
+        handler.postDelayed(timeoutRunnable, timeout);
         if (!silent) showState(getString(R.string.status_working), "", R.color.status_neutral);
+    }
+
+    private void scheduleRefresh() {
+        handler.removeCallbacks(autoRefreshRunnable);
+        handler.postDelayed(autoRefreshRunnable, AUTO_REFRESH_MS);
     }
 
     private void confirmStop() {
@@ -388,189 +421,63 @@ public class MainActivity extends Activity {
             return;
         }
         if (!ensureReady(Purpose.STOP)) return;
-        showDialogCard(getString(R.string.confirm_stop_title), getString(R.string.confirm_stop_msg), null,
+        showCard(Ui.card(this, getString(R.string.confirm_stop_title), getString(R.string.confirm_stop_msg),
+                null, null,
                 new String[]{getString(R.string.act_stop), getString(R.string.act_cancel)},
-                new Runnable[]{() -> perform(Purpose.STOP), null},
-                0, 1, true);
+                new Runnable[]{() -> {
+                    Watchdog.setUserStopped(this, true);     // a deliberate stop is not a crash
+                    perform(Purpose.STOP);
+                }, null},
+                0, 1, true));
     }
-
-    // ---- one-time setup (the "pkg update && ... && npx streambdixplus" command) ----
-
-    private void startSetup() {
-        if (pendingPurpose != null) {
-            Toast.makeText(this, R.string.msg_busy, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (!TermuxBridge.isTermuxInstalled(this)) {
-            showError(getString(R.string.err_termux_missing));
-            return;
-        }
-        if (!TermuxBridge.hasRunCommandPermission(this)) {
-            showSetupManual(R.string.setup_why_permission);
-            return;
-        }
-        // Find out first whether Termux accepts commands from us (allow-external-apps).
-        long id = newRequestId();
-        String error = TermuxBridge.probe(this, newResultIntent(id));
-        if (error != null) {
-            showSetupManual(R.string.setup_why_blocked);
-            return;
-        }
-        pendingRequestId = id;
-        pendingPurpose = Purpose.PROBE;
-        handler.postDelayed(timeoutRunnable, PROBE_TIMEOUT_MS);
-        showState(getString(R.string.status_working), getString(R.string.msg_setup_probing),
-                R.color.status_neutral);
-    }
-
-    private void runSetupInTermux() {
-        String script = "";
-        try {
-            script = readAsset(TermuxBridge.ASSET_SCRIPT);
-        } catch (IOException ignored) {
-            // setup still works; the script can be installed later with "Install / update script"
-        }
-        String error = TermuxBridge.runSetupForeground(this, script);
-        if (error != null) {
-            showSetupManual(R.string.setup_why_blocked);
-            return;
-        }
-        showState(getString(R.string.status_starting), getString(R.string.msg_setup_started),
-                R.color.status_accent);
-        // From Android 10 on, Termux may not be allowed to pop up by itself. We are in the foreground, so we bring it up.
-        handler.removeCallbacks(openTermuxRunnable);
-        handler.postDelayed(openTermuxRunnable, 900L);
-    }
-
-    /** Fallback that works everywhere: copy the command, open Termux, let the person paste it. */
-    private void showSetupManual(int reasonRes) {
-        copyToClipboard(TermuxBridge.SETUP_COMMAND);
-        showState(getString(R.string.status_idle), getString(reasonRes), R.color.status_warn);
-        showDialogCard(getString(R.string.setup_manual_title),
-                getString(R.string.setup_manual_msg, getString(reasonRes)),
-                TermuxBridge.SETUP_COMMAND,
-                new String[]{getString(R.string.act_open_termux), getString(R.string.act_copy_again),
-                        getString(R.string.act_close)},
-                new Runnable[]{this::openTermuxUi, () -> copyToClipboard(TermuxBridge.SETUP_COMMAND), null},
-                0, 0, false);
-    }
-
-    // ---- permission help ----
 
     private void showPermissionHelp() {
-        boolean defined = true;
-        try {
-            getPackageManager().getPermissionInfo(TermuxBridge.PERMISSION_RUN_COMMAND, 0);
-        } catch (PackageManager.NameNotFoundException e) {
-            defined = false;
-        }
-        String message = (defined ? "" : getString(R.string.perm_not_defined_note)) + getString(R.string.perm_msg);
-        showDialogCard(getString(R.string.perm_title), message, TermuxBridge.SELF_GRANT_COMMAND,
-                new String[]{getString(R.string.act_try_again), getString(R.string.act_app_settings),
-                        getString(R.string.act_copy_selfgrant), getString(R.string.act_close)},
-                new Runnable[]{
-                        this::requestRunCommandPermission,
-                        this::openAppSettings,
-                        () -> {
-                            copyToClipboard(TermuxBridge.SELF_GRANT_COMMAND);
-                            openTermuxUi();
-                        },
-                        null},
-                0, 0, false);
+        showCard(Ui.permissionHelp(this, this::requestRunCommandPermission));
     }
 
-    private void openAppSettings() {
-        Intent details = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", getPackageName(), null));
+    // ---- Stremio link and QR ----
+
+    private String stremioUrl() {
+        return "stremio://127.0.0.1:" + serverPort + "/manifest.json";
+    }
+
+    private void openStremio() {
         try {
-            startActivity(details);
-            return;
-        } catch (RuntimeException ignored) {
-            // fall through
-        }
-        try {
-            startActivity(new Intent(Settings.ACTION_MANAGE_ALL_APPLICATIONS_SETTINGS));
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(stremioUrl())));
         } catch (RuntimeException e) {
-            Toast.makeText(this, R.string.err_settings_missing, Toast.LENGTH_LONG).show();
+            // Stremio is not installed (or does not handle stremio://): hand over the plain link instead.
+            Ui.copy(this, manifestUrl(), R.string.toast_no_stremio);
         }
     }
 
-    // ---- popup card (D-pad friendly replacement for AlertDialog) ----
+    private void showQr() {
+        String link = stremioUrl();
+        boolean[][] modules = QrCode.encode(link);
+        if (modules == null) {
+            Toast.makeText(this, R.string.qr_too_long, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Bitmap bitmap = Ui.qrBitmap(modules, 660);
+        showCard(Ui.card(this, getString(R.string.qr_title), getString(R.string.qr_msg, link), null, bitmap,
+                new String[]{getString(R.string.act_close)}, new Runnable[]{null}, -1, 0, false));
+    }
 
-    private void showDialogCard(String title, String message, String code, String[] labels,
-                                Runnable[] actions, int primaryIdx, int focusIdx, boolean primaryDanger) {
-        dismissDialog();
-        View view = getLayoutInflater().inflate(R.layout.dialog_card, null);
-        ((TextView) view.findViewById(R.id.dlgTitle)).setText(title);
-        ((TextView) view.findViewById(R.id.dlgMessage)).setText(message);
-        TextView codeView = view.findViewById(R.id.dlgCode);
-        if (code == null) {
-            codeView.setVisibility(View.GONE);
-        } else {
-            codeView.setText(code);
-        }
-        LinearLayout box = view.findViewById(R.id.dlgActions);
-        final Dialog dialog = new Dialog(this, R.style.DialogTheme);
-        float dp = getResources().getDisplayMetrics().density;
-        Button focusButton = null;
-        for (int i = 0; i < labels.length; i++) {
-            Button b = new Button(this, null, 0, R.style.DialogButton);
-            b.setText(labels[i]);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, (int) (52 * dp));
-            lp.topMargin = (int) (10 * dp);
-            b.setLayoutParams(lp);
-            if (i == primaryIdx) {
-                b.setBackgroundResource(primaryDanger ? R.drawable.button_danger : R.drawable.button_primary);
-                b.setTextColor(getColor(primaryDanger ? R.color.danger : R.color.on_primary));
-            }
-            final Runnable action = actions[i];
-            b.setOnClickListener(v -> {
-                dialog.dismiss();
-                if (action != null) action.run();
-            });
-            box.addView(b);
-            if (i == focusIdx) focusButton = b;
-        }
-        dialog.setContentView(view);
-        dialog.setOnDismissListener(d -> {
-            if (activeDialog == d) activeDialog = null;
+    // ---- popup bookkeeping ----
+
+    private void showCard(Dialog d) {
+        Dialog old = activeDialog;
+        activeDialog = d;
+        d.setOnDismissListener(x -> {
+            if (activeDialog == x) activeDialog = null;
         });
-        activeDialog = dialog;
-        dialog.show();
-        Window w = dialog.getWindow();
-        if (w != null) {
-            int max = (int) (560 * dp);
-            int avail = (int) (getResources().getDisplayMetrics().widthPixels * 0.92f);
-            w.setLayout(Math.min(max, avail), ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
-        if (focusButton != null) focusButton.requestFocus();
+        if (old != null && old != d) Ui.dismiss(old);
     }
 
     private void dismissDialog() {
         if (activeDialog != null) {
             Dialog d = activeDialog;
             activeDialog = null;
-            try {
-                d.dismiss();
-            } catch (RuntimeException ignored) {
-                // window already gone
-            }
-        }
-    }
-
-    private void copyToClipboard(String text) {
-        copyToClipboard(text, R.string.toast_copied);
-    }
-
-    private void copyToClipboard(String text, int toastRes) {
-        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        if (cm == null) return;
-        try {
-            cm.setPrimaryClip(ClipData.newPlainText("StreamBDIX+", text));
-            Toast.makeText(this, toastRes, Toast.LENGTH_SHORT).show();
-        } catch (RuntimeException ignored) {
-            // clipboard blocked: the command is still shown in the popup
+            Ui.dismiss(d);
         }
     }
 
@@ -590,41 +497,25 @@ public class MainActivity extends Activity {
     }
 
     private void openTermuxUi() {
-        PackageManager pm = getPackageManager();
-        Intent launch = pm.getLaunchIntentForPackage(TermuxBridge.TERMUX_PACKAGE);
-        if (launch == null) {
-            launch = pm.getLeanbackLaunchIntentForPackage(TermuxBridge.TERMUX_PACKAGE);
-        }
-        if (launch == null) {
-            // last resort: Termux's main activity, by name
-            launch = new Intent(Intent.ACTION_MAIN)
-                    .setClassName(TermuxBridge.TERMUX_PACKAGE, TermuxBridge.TERMUX_ACTIVITY)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        }
-        try {
-            startActivity(launch);
-        } catch (RuntimeException e) {
-            showError(getString(R.string.err_termux_missing));
-        }
+        if (!Ui.openTermux(this)) showError(getString(R.string.err_termux_missing));
     }
 
     // ---- results ----
 
     private void handleResult(Purpose purpose, Bundle b) {
         handler.removeCallbacks(autoRefreshRunnable);
-        if (purpose == Purpose.PROBE) {
-            handleProbe(b);
-            return;
-        }
+        boolean quiet = purpose == Purpose.LATEST || purpose == Purpose.HEALTH;
         if (b == null) {
-            showError(getString(R.string.err_no_result));
+            if (quiet) quietFailure(purpose, getString(R.string.err_no_result));
+            else showError(getString(R.string.err_no_result));
             return;
         }
         int err = b.getInt("err", 0);
         String errmsg = b.getString("errmsg");
         if (err > 0 || (errmsg != null && !errmsg.trim().isEmpty())) {
-            showError(getString(R.string.err_termux_failed,
-                    (errmsg == null || errmsg.trim().isEmpty()) ? ("code " + err) : errmsg.trim()));
+            String why = (errmsg == null || errmsg.trim().isEmpty()) ? ("code " + err) : errmsg.trim();
+            if (quiet) quietFailure(purpose, why);
+            else showError(getString(R.string.err_termux_failed, why));
             return;
         }
         int exitCode = b.getInt("exitCode", -1);
@@ -632,13 +523,14 @@ public class MainActivity extends Activity {
         String stderr = nz(b.getString("stderr")).trim();
 
         if (exitCode == 127 || stderr.contains("No such file or directory")) {
-            showError(getString(R.string.err_script_missing));
+            if (quiet) quietFailure(purpose, getString(R.string.err_script_missing));
+            else showError(getString(R.string.err_script_missing));
             return;
         }
 
         if (purpose == Purpose.INSTALL) {
             if (exitCode == 0) {
-                getPrefs().edit().putString(PREF_SCRIPT_FOR, appVersion).apply();
+                Prefs.sp(this).edit().putString(Prefs.KEY_SCRIPT_FOR, appVersion).apply();
                 showState(getString(R.string.status_idle), getString(R.string.msg_install_ok),
                         R.color.status_ok);
                 perform(Purpose.REFRESH);
@@ -655,7 +547,6 @@ public class MainActivity extends Activity {
             }
             // Started detached in tmux. Termux stays where it is; confirm with a status check shortly.
             showState(getString(R.string.status_starting), getString(R.string.msg_starting_bg), R.color.status_accent);
-            handler.removeCallbacks(autoRefreshRunnable);
             handler.postDelayed(autoRefreshRunnable, 2000L);
             return;
         }
@@ -667,11 +558,21 @@ public class MainActivity extends Activity {
             kvText = stdout.substring(0, marker);
             preview = stdout.substring(marker + PREVIEW_MARKER.length()).trim();
         }
-        Map<String, String> kv = parseKeyValues(kvText);
+        Map<String, String> kv = TermuxBridge.parseKeyValues(kvText);
+
+        if (purpose == Purpose.LATEST) {
+            handleLatest(kv);
+            return;
+        }
+        if (purpose == Purpose.HEALTH) {
+            handleHealth(exitCode, kv);
+            return;
+        }
 
         if (purpose == Purpose.STOP) {
             boolean stopped = "STOPPED".equals(kv.get("STATE"));
             if (stopped) {
+                wasRunning = false;
                 showPreview(getString(R.string.preview_empty));
                 clearStats();
                 // Server is down: close Termux too. Short delay so the screen updates first.
@@ -707,21 +608,43 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void handleProbe(Bundle b) {
-        if (b == null) {
-            showSetupManual(R.string.setup_why_blocked);
-            return;
+    /** LATEST and HEALTH are background niceties: a failure never replaces the status card. */
+    private void quietFailure(Purpose purpose, String why) {
+        if (purpose == Purpose.HEALTH) {
+            setHealth(getString(R.string.health_fail, why), R.color.status_error);
         }
-        int err = b.getInt("err", 0);
-        String errmsg = b.getString("errmsg");
-        if (err > 0 || (errmsg != null && !errmsg.trim().isEmpty())) {
-            showSetupManual(R.string.setup_why_blocked);
-            return;
+        scheduleRefresh();
+    }
+
+    private void handleLatest(Map<String, String> kv) {
+        String latest = nz(kv.get("LATEST"));
+        if (!latest.isEmpty()) {
+            Prefs.sp(this).edit().putString(Prefs.KEY_LATEST, latest).apply();
+            updateVersionLine();
         }
-        runSetupInTermux();
+        scheduleRefresh();
+    }
+
+    private void handleHealth(int exitCode, Map<String, String> kv) {
+        String health = nz(kv.get("HEALTH"));
+        if (exitCode == 64 || health.isEmpty()) {
+            setHealth(getString(R.string.health_old_script), R.color.status_warn);
+        } else if ("OK".equals(health)) {
+            int ms = parseInt(kv.get("MS"));
+            String addon = nz(kv.get("ADDON"));
+            setHealth(addon.isEmpty() ? getString(R.string.health_ok, ms)
+                    : getString(R.string.health_ok_named, ms, addon), R.color.status_ok);
+        } else if ("HTTP".equals(health)) {
+            setHealth(getString(R.string.health_http, nz(kv.get("HTTP")), parseInt(kv.get("MS"))),
+                    R.color.status_warn);
+        } else {
+            setHealth(getString(R.string.health_fail, nz(kv.get("ERR"))), R.color.status_error);
+        }
+        scheduleRefresh();
     }
 
     private void onRunning(Purpose purpose, Map<String, String> kv) {
+        wasRunning = true;
         String pids = nz(kv.get("PIDS"));
         String pid = nz(kv.get("NODE_PID"));
         if (pid.isEmpty()) {
@@ -729,13 +652,22 @@ public class MainActivity extends Activity {
             pid = sp > 0 ? pids.substring(0, sp) : pids;
         }
         String version = nz(kv.get("VERSION"));
-        setLastStarted(nz(kv.get("STARTED")));      // also starts the 1-second uptime ticker
-        setStats(nz(kv.get("UPTIME")), pid, version.isEmpty() ? "" : "v" + version);
+        installedVersion = version;
+        setStartedEpoch(nz(kv.get("STARTED")));      // also starts the 1-second uptime ticker
+        setStats(nz(kv.get("UPTIME")), pid, version);
         updateServerUrl(lastPreview);
+        updateVersionLine();
+        stremioButton.setVisibility(View.VISIBLE);
         if (purpose != Purpose.START) {
-            showState(getString(R.string.status_running), getString(R.string.detail_running), R.color.status_ok);
-            handler.removeCallbacks(autoRefreshRunnable);
-            handler.postDelayed(autoRefreshRunnable, AUTO_REFRESH_MS);
+            showState(getString(R.string.status_running), "", R.color.status_ok);
+            if (requestHealth && purpose == Purpose.REFRESH) {
+                requestHealth = false;
+                setHealth(getString(R.string.health_checking), R.color.text_dim);
+                perform(Purpose.HEALTH, true);        // its result schedules the next refresh
+                return;
+            }
+            scheduleRefresh();
+            maybeCheckLatest();
             return;
         }
         // START while already running: never start a second instance and never create a new Termux
@@ -743,12 +675,17 @@ public class MainActivity extends Activity {
         int msg = "yes".equals(kv.get("ATTACHABLE")) ? R.string.msg_attached : R.string.msg_already_other;
         showState(getString(R.string.status_running), getString(msg, pids), R.color.status_ok);
         Toast.makeText(this, R.string.toast_already_running, Toast.LENGTH_LONG).show();
-        handler.removeCallbacks(autoRefreshRunnable);
-        handler.postDelayed(autoRefreshRunnable, AUTO_REFRESH_MS);
+        scheduleRefresh();
     }
 
     private void onStopped(Purpose purpose, Map<String, String> kv) {
         clearStats();
+        boolean died = wasRunning && !Watchdog.userStopped(this);
+        wasRunning = false;
+        if (requestHealth) {
+            requestHealth = false;
+            setHealth(getString(R.string.health_not_running), R.color.status_warn);
+        }
         if ("missing".equals(kv.get("NODE"))) {
             showError(getString(R.string.err_node_missing));
             return;
@@ -757,11 +694,15 @@ public class MainActivity extends Activity {
             showError(getString(R.string.err_npx_missing));
             return;
         }
+        if (died && purpose != Purpose.START && handleCrash()) {
+            return;
+        }
         if (purpose != Purpose.START) {
             String last = nz(kv.get("LAST_EXIT"));
             String detail = last.isEmpty() ? getString(R.string.detail_idle)
                     : getString(R.string.detail_last_exit, last);
             showState(getString(R.string.status_stopped), detail, R.color.status_warn);
+            scheduleRefresh();
             return;
         }
         if ("installed".equals(kv.get("TMUX"))) {
@@ -784,42 +725,124 @@ public class MainActivity extends Activity {
         handler.postDelayed(openTermuxRunnable, 900L);
     }
 
-    // ---- helpers ----
+    /**
+     * The server was running and is gone without a Stop. Returns true if a restart is under way.
+     * While the status-notification service runs, it owns the counting and restarting.
+     */
+    private boolean handleCrash() {
+        if (ServerService.running) {
+            updateCrashNote();
+            return false;
+        }
+        Watchdog.recordCrash(this);
+        updateCrashNote();
+        if (!Watchdog.autoRestartEnabled(this)) return false;
+        if (Watchdog.takeRestart(this)) {
+            Toast.makeText(this, R.string.toast_auto_restart, Toast.LENGTH_LONG).show();
+            showState(getString(R.string.status_starting), "", R.color.status_accent);
+            perform(Purpose.START, true);
+            return true;
+        }
+        Toast.makeText(this, R.string.toast_restart_limit, Toast.LENGTH_LONG).show();
+        return false;
+    }
+
+    private void maybeCheckLatest() {
+        long last = Prefs.sp(this).getLong(Prefs.KEY_LATEST_CHECKED, 0L);
+        long now = System.currentTimeMillis();
+        if (now - last < LATEST_EVERY_MS && now >= last) return;
+        Prefs.sp(this).edit().putLong(Prefs.KEY_LATEST_CHECKED, now).apply();
+        perform(Purpose.LATEST, true);
+    }
+
+    // ---- status card ----
 
     private void showState(String headline, String detail, int colorRes) {
         int color = getColor(colorRes);
         String text = nz(detail);
-        boolean shortText = !text.isEmpty() && text.length() <= 40 && text.indexOf('\n') < 0;
-        statusView.setText(headline);
-        statusView.setTextColor(color);
-        detailView.setText(shortText ? text : "");
-        detailView.setVisibility(shortText ? View.VISIBLE : View.GONE);
+        pillView.setText(headline);
+        pillView.setTextColor(color);
+        pillView.setBackgroundTintList(ColorStateList.valueOf((color & 0x00FFFFFF) | 0x33000000));
+        statusView.setText(titleFor(headline, colorRes));
         messageView.setText(text);
-        messageView.setVisibility(!shortText && !text.isEmpty() ? View.VISIBLE : View.GONE);
+        messageView.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
 
         ColorStateList tint = ColorStateList.valueOf(color);
-        statusRing.setBackgroundTintList(tint);
-        statusIcon.setImageResource(iconFor(colorRes));
-        statusIcon.setImageTintList(tint);
-        pillView.setBackgroundTintList(tint);
-        lastDot.setBackgroundTintList(tint);
+        if (statusRing != null) statusRing.setBackgroundTintList(tint);
+        if (statusIcon != null) {
+            statusIcon.setImageResource(iconFor(colorRes));
+            statusIcon.setImageTintList(tint);
+        }
+    }
 
-        float dp = getResources().getDisplayMetrics().density;
-        GradientDrawable card = new GradientDrawable();
-        card.setCornerRadius(28 * dp);
-        card.setStroke(Math.round(2 * dp), (color & 0x00FFFFFF) | 0xCC000000);
-        card.setColor((color & 0x00FFFFFF) | 0x26000000);
-        statusCard.setBackground(card);
+    private String titleFor(String headline, int colorRes) {
+        if (headline.equals(getString(R.string.status_running))) return getString(R.string.title_online);
+        if (headline.equals(getString(R.string.status_stopped))) return getString(R.string.title_offline);
+        if (headline.equals(getString(R.string.status_starting))) return getString(R.string.title_starting);
+        if (headline.equals(getString(R.string.status_working))) return getString(R.string.title_working);
+        if (headline.equals(getString(R.string.status_error))) return getString(R.string.title_problem);
+        return getString(colorRes == R.color.status_warn ? R.string.title_action : R.string.title_ready);
     }
 
     private static int iconFor(int colorRes) {
         if (colorRes == R.color.status_ok) return R.drawable.ic_check;
         if (colorRes == R.color.status_error) return R.drawable.ic_alert;
-        if (colorRes == R.color.status_warn) return R.drawable.ic_stop;
+        if (colorRes == R.color.status_warn) return R.drawable.ic_stop_outline;
         return R.drawable.ic_dots;
     }
 
-    // ---- stats row, URL row, last started ----
+    private void setHealth(String text, int colorRes) {
+        if (healthView == null) return;
+        healthView.setText(text);
+        healthView.setTextColor(getColor(colorRes));
+        healthView.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private void updateCrashNote() {
+        if (crashView == null) return;
+        int n = Watchdog.crashesToday(this);
+        crashView.setVisibility(n > 0 ? View.VISIBLE : View.GONE);
+        if (n > 0) crashView.setText(getResources().getQuantityString(R.plurals.crash_note, n, n));
+    }
+
+    /** "Installed 1.4.1 · Latest 1.4.2" (+ a hint when they differ). */
+    private void updateVersionLine() {
+        if (updateView == null) return;
+        String latest = Prefs.sp(this).getString(Prefs.KEY_LATEST, "");
+        String text = "";
+        int color = R.color.text_dim;
+        if (!latest.isEmpty() && !installedVersion.isEmpty()) {
+            boolean newer = compareVersions(latest, installedVersion) > 0;
+            text = getString(newer ? R.string.update_new : R.string.update_both, installedVersion, latest);
+            if (newer) color = R.color.status_warn;
+        } else if (!latest.isEmpty()) {
+            text = getString(R.string.update_latest_only, latest);
+        }
+        updateView.setText(text);
+        updateView.setTextColor(getColor(color));
+        updateView.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private static int compareVersions(String a, String b) {
+        String[] x = a.split("[.+-]");
+        String[] y = b.split("[.+-]");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int p = i < x.length ? parseInt(x[i]) : 0;
+            int q = i < y.length ? parseInt(y[i]) : 0;
+            if (p != q) return p < q ? -1 : 1;
+        }
+        return 0;
+    }
+
+    private static int parseInt(String s) {
+        try {
+            return Integer.parseInt(nz(s).trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    // ---- stats row, URL row ----
 
     private void setStats(String uptime, String pid, String version) {
         if (startedEpoch <= 0L) uptimeView.setText(uptime.isEmpty() ? DASH : uptime);
@@ -830,27 +853,26 @@ public class MainActivity extends Activity {
     private void clearStats() {
         handler.removeCallbacks(uptimeTicker);
         startedEpoch = 0L;
+        installedVersion = "";
         setStats("", "", "");
-        setLastStarted("");
+        stremioButton.setVisibility(View.GONE);
+        setHealth("", R.color.text_dim);
+        if (updateView != null) updateView.setVisibility(View.GONE);
     }
 
-    private void setLastStarted(String epochSeconds) {
+    private void setStartedEpoch(String epochSeconds) {
         long secs = 0L;
         try {
             secs = Long.parseLong(epochSeconds.trim());
         } catch (NumberFormatException ignored) {
-            // unknown: show a dash
+            // unknown: the status text from the script is used instead
         }
         handler.removeCallbacks(uptimeTicker);
         if (secs <= 0L) {
             startedEpoch = 0L;
-            lastStartedView.setText(R.string.last_started_none);
             return;
         }
         startedEpoch = secs;
-        String when = new SimpleDateFormat("MMM d, yyyy  \u2022  h:mm a", Locale.getDefault())
-                .format(new Date(secs * 1000L));
-        lastStartedView.setText(getString(R.string.last_started, when));
         uptimeTicker.run();            // shows the uptime now and then ticks every second
     }
 
@@ -859,15 +881,15 @@ public class MainActivity extends Activity {
         long h = secs / 3600L;
         long m = (secs % 3600L) / 60L;
         long sec = secs % 60L;
-        if (h > 0L) return String.format(Locale.US, "%02dh %02dm", h, m);
+        if (h > 0L) return String.format(Locale.US, "%dh %02dm", h, m);
         return String.format(Locale.US, "%dm %02ds", m, sec);
     }
 
     private void updateServerUrl(String previewText) {
         Matcher m = PORT_PATTERN.matcher(nz(previewText));
         if (m.find()) serverPort = m.group(1);
-        urlView.setText(webUiUrl());
-        manifestView.setText(manifestUrl());
+        if (urlView != null) urlView.setText(webUiUrl());
+        manifestView.setText("127.0.0.1:" + serverPort + "/manifest.json");
     }
 
     private String webUiUrl() {
@@ -888,24 +910,20 @@ public class MainActivity extends Activity {
 
     // ---- live terminal ----
 
-    private SharedPreferences getPrefs() {
-        return getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-    }
-
     private void showPreview(String text) {
         String t = nz(text);
         boolean placeholder = t.equals(getString(R.string.preview_empty))
                 || t.equals(getString(R.string.preview_update_script));
         if (!placeholder && !t.isEmpty()) {
-            addToLog(cleanLines(t));
+            LogStore.addWindow(cleanLines(t));
             renderLog();
             setConnected(true);
             return;
         }
         // Nothing live. Keep showing what was already logged (a crash message stays readable).
         setConnected(false);
-        if (clearedUpTo >= logEntries.size()) {
-            lastWindow = new ArrayList<>();
+        if (!LogStore.hasVisible()) {
+            LogStore.resetWindow();
             SpannableString dim = new SpannableString(t);
             dim.setSpan(new ForegroundColorSpan(getColor(R.color.text_dim)), 0, t.length(),
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -944,64 +962,26 @@ public class MainActivity extends Activity {
         return out;
     }
 
-    /** Adds only the lines that are new since the last look (the tmux window scrolls). */
-    private void addToLog(List<String> window) {
-        int overlap = 0;
-        for (int k = Math.min(lastWindow.size(), window.size()); k > 0; k--) {
-            if (lastWindow.subList(lastWindow.size() - k, lastWindow.size()).equals(window.subList(0, k))) {
-                overlap = k;
-                break;
-            }
-        }
-        String now = new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date());
-        for (int i = overlap; i < window.size(); i++) {
-            logEntries.add(new String[]{now, window.get(i)});
-        }
-        lastWindow = window;
-        while (logEntries.size() > MAX_LOG_LINES) {
-            logEntries.remove(0);
-            if (clearedUpTo > 0) clearedUpTo--;
-        }
-    }
-
-    private String visibleLogText() {
-        StringBuilder sb = new StringBuilder();
-        for (int i = clearedUpTo; i < logEntries.size(); i++) {
-            if (sb.length() > 0) sb.append('\n');
-            sb.append('[').append(logEntries.get(i)[0]).append("] ").append(logEntries.get(i)[1]);
-        }
-        return sb.toString();
-    }
-
     private void renderLog() {
         SpannableStringBuilder sb = new SpannableStringBuilder();
-        int indent = (int) Math.ceil(previewView.getPaint().measureText("[00:00:00] "));
-        for (int i = clearedUpTo; i < logEntries.size(); i++) {
-            int lineStart = sb.length();
-            String time = "[" + logEntries.get(i)[0] + "] ";
-            String text = logEntries.get(i)[1];
-            sb.append(time).append(text);
-            sb.setSpan(new ForegroundColorSpan(getColor(R.color.terminal_ok)), lineStart,
-                    lineStart + time.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            styleText(sb, text, lineStart + time.length());
-            sb.append('\n');
-            // wrapped text lines up under the message, not under the time
-            sb.setSpan(new LeadingMarginSpan.Standard(0, indent), lineStart, sb.length(),
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        for (int i = LogStore.clearedUpTo(); i < LogStore.size(); i++) {
+            String text = LogStore.entry(i)[1];
+            int start = sb.length();
+            sb.append(text).append('\n');
+            styleText(sb, text, start);
         }
         previewView.setText(sb);
-        if (autoScroll) scrollLogToEnd();
+        scrollLogToEnd();
     }
 
-    /** Green for success lines, red for errors, cyan underlined for links. Offsets are into sb. */
+    /** Green for prompts and success lines, red for errors, blue underlined for links. */
     private void styleText(SpannableStringBuilder sb, String text, int offset) {
         String l = text.toLowerCase(Locale.ROOT);
         int color = 0;
         if (l.contains("error") || l.contains("failed") || l.contains("exception")
                 || l.contains("eaddrinuse") || l.contains("not found")) {
             color = getColor(R.color.terminal_err);
-        } else if (l.contains("running") || l.contains("success") || l.contains("listening")
-                || l.contains("started") || l.contains("online") || l.contains("ready")) {
+        } else if (text.startsWith("$") || l.contains("success") || l.contains("started")) {
             color = getColor(R.color.terminal_ok);
         }
         if (color != 0) {
@@ -1018,16 +998,12 @@ public class MainActivity extends Activity {
     }
 
     private void setConnected(boolean connected) {
-        int color = getColor(connected ? R.color.status_ok : R.color.text_dim);
-        connView.setText(connected ? R.string.term_connected : R.string.term_disconnected);
-        connView.setTextColor(color);
-        connView.setBackgroundTintList(ColorStateList.valueOf(color));
-        connView.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                connected ? R.drawable.dot_small_green : R.drawable.dot_small_dim, 0, 0, 0);
+        connDot.setBackgroundTintList(ColorStateList.valueOf(
+                getColor(connected ? R.color.status_ok : R.color.text_dim)));
     }
 
     private void clearLogs() {
-        clearedUpTo = logEntries.size();
+        LogStore.clear();
         previewView.setText("");
     }
 
@@ -1041,26 +1017,7 @@ public class MainActivity extends Activity {
         logScroll.post(() -> logScroll.scrollTo(0, previewView.getHeight()));
     }
 
-    // ---- settings / about ----
-
-    private void showSettings() {
-        showDialogCard(getString(R.string.settings_title), getString(R.string.settings_msg),
-                TermuxBridge.SETUP_COMMAND,
-                new String[]{getString(R.string.act_copy_setup), getString(R.string.act_reinstall),
-                        getString(R.string.act_app_settings), getString(R.string.act_close)},
-                new Runnable[]{
-                        () -> copyToClipboard(TermuxBridge.SETUP_COMMAND),
-                        () -> perform(Purpose.INSTALL),
-                        this::openAppSettings,
-                        null},
-                -1, 3, false);
-    }
-
-    private void showAbout() {
-        showDialogCard(getString(R.string.about_title),
-                getString(R.string.about_msg, appVersion, webUiUrl()), null,
-                new String[]{getString(R.string.act_close)}, new Runnable[]{null}, -1, 0, false);
-    }
+    // ---- helpers ----
 
     private String readAppVersion() {
         try {
@@ -1077,20 +1034,6 @@ public class MainActivity extends Activity {
 
     private static String nz(String s) {
         return s == null ? "" : s;
-    }
-
-    private static Map<String, String> parseKeyValues(String text) {
-        Map<String, String> map = new HashMap<>();
-        for (String line : text.split("\\r?\\n")) {
-            int i = line.indexOf('=');
-            if (i > 0) {
-                String key = line.substring(0, i).trim();
-                if (key.matches("[A-Z_]+")) {
-                    map.put(key, line.substring(i + 1).trim());
-                }
-            }
-        }
-        return map;
     }
 
     private String readAsset(String name) throws IOException {

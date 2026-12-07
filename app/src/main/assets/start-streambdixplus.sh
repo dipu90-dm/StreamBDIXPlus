@@ -8,6 +8,9 @@
 #   status  print machine-readable status lines (used by the app)
 #   stop    send SIGTERM to a running instance (only ever on explicit request)
 #   quit    close Termux completely (kills tmux and the Termux app process); the launcher runs it after "stop"
+#   health [port]  request /manifest.json from the local server and print HEALTH / HTTP / MS / ADDON / ERR lines
+#   latest  print LATEST=<newest version on npm> (empty if npm cannot be reached)
+#   boot    used by "Start on boot": waits for the network (up to 60 s), then does start-bg
 #   __run   internal: resolves the newest version on npm and runs it inside the session. Do not call directly.
 #
 # Duplicate protection:
@@ -23,6 +26,7 @@ if (( BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4) ))
   exit 30
 fi
 
+SCRIPT_VERSION="1.6.0"
 SESSION_NAME="streambdixplus"
 # Nothing is pinned any more: every start asks npm for the newest published version
 # (the "latest" dist-tag) and runs exactly that one. If npm cannot be reached, the
@@ -365,6 +369,7 @@ cmd_status() {
   local pids rp pid age last="" np ver now st
   pids=$(collect_pids | tr '\n' ' ')
   rp=$(runner_pid)
+  echo "SCRIPT=$SCRIPT_VERSION"
   if command -v node >/dev/null 2>&1; then echo "NODE=ok"; else echo "NODE=missing"; fi
   if command -v npx  >/dev/null 2>&1; then echo "NPX=ok";  else echo "NPX=missing";  fi
   if have_tmux; then echo "TMUX=installed"; else echo "TMUX=missing"; fi
@@ -449,6 +454,66 @@ cmd_quit() {
   exit 0
 }
 
+# Prints the newest published version, e.g. "LATEST=1.4.2". Always exits 0; the value is empty on failure.
+cmd_latest() {
+  local v=""
+  v=$(resolve_latest) || v=""
+  echo "LATEST=$v"
+  exit 0
+}
+
+# Asks the local server for /manifest.json and reports how it went. Always exits 0.
+# Lines: HEALTH=OK|HTTP|FAIL  HTTP=<status>  MS=<milliseconds>  ADDON=<name version>  ERR=<reason>
+cmd_health() {
+  local port="${1:-7001}"
+  case "$port" in ''|*[!0-9]*) port=7001 ;; esac
+  if ! command -v node >/dev/null 2>&1; then
+    echo "HEALTH=FAIL"
+    echo "ERR=node missing"
+    exit 0
+  fi
+  node -e '
+const http = require("http");
+const port = Number(process.argv[1]);
+const t0 = Date.now();
+let done = false;
+function out(k, v) { console.log(k + "=" + v); }
+function fail(why) { if (done) return; done = true; out("HEALTH", "FAIL"); out("ERR", String(why).replace(/[\r\n]+/g, " ")); }
+const req = http.get({ host: "127.0.0.1", port: port, path: "/manifest.json", timeout: 5000 }, function (res) {
+  let body = "";
+  res.setEncoding("utf8");
+  res.on("data", function (c) { if (body.length < 200000) body += c; });
+  res.on("end", function () {
+    if (done) return;
+    done = true;
+    const ms = Date.now() - t0;
+    let name = "";
+    try { const j = JSON.parse(body); name = String(j.name || "") + (j.version ? " " + j.version : ""); } catch (e) {}
+    out("HEALTH", res.statusCode === 200 ? "OK" : "HTTP");
+    out("HTTP", res.statusCode);
+    out("MS", ms);
+    if (name) out("ADDON", name.replace(/[\r\n]+/g, " ").trim());
+  });
+});
+req.on("timeout", function () { fail("timeout"); req.destroy(); });
+req.on("error", function (e) { fail(e.code || e.message); });
+' "$port"
+  exit 0
+}
+
+net_up() { timeout 3 bash -c 'exec 3<>/dev/tcp/1.1.1.1/53' >/dev/null 2>&1; }
+
+# Used by "Start on boot": give the network a moment to come up, then start detached.
+cmd_boot() {
+  local i
+  for i in $(seq 1 30); do
+    net_up && break
+    sleep 2
+  done
+  sleep 3
+  cmd_start_bg
+}
+
 case "${1:-start}" in
   start)  cmd_start ;;
   start-bg) cmd_start_bg ;;
@@ -456,5 +521,8 @@ case "${1:-start}" in
   status) cmd_status ;;
   stop)   cmd_stop ;;
   __run)  cmd_run ;;
-  *)      warn "Usage: $SELF_NAME [start|start-bg|status|stop|quit]"; exit 64 ;;
+  health) cmd_health "$2" ;;
+  latest) cmd_latest ;;
+  boot)   cmd_boot ;;
+  *)      warn "Usage: $SELF_NAME [start|start-bg|status|stop|quit|health|latest|boot]"; exit 64 ;;
 esac

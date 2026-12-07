@@ -29,6 +29,15 @@
             android:textColor="@color/text_dim"
             android:textSize="15sp" />
 
+        <ImageView
+            android:id="@+id/dlgImage"
+            android:layout_width="220dp"
+            android:layout_height="220dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="14dp"
+            android:contentDescription="@null"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/dlgCode"
             android:layout_width="match_parent"

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Default look; MainActivity recolours stroke and fill per state. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#2622E57A" />
-    <stroke android:width="2dp" android:color="#CC22E57A" />
+    <solid android:color="@color/card" />
+    <stroke android:width="1.5dp" android:color="@color/border" />
     <corners android:radius="28dp" />
 </shape>

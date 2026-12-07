@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_tagline">Termux-এর জন্য লঞ্চার</string>
+
+    <!-- main buttons -->
+    <string name="btn_start">শুরু</string>
+    <string name="btn_stop">বন্ধ</string>
+    <string name="btn_status">স্ট্যাটাস</string>
+    <string name="btn_setup">সেটআপ</string>
+    <string name="btn_termux">Termux</string>
+    <string name="btn_add_stremio">Stremio-তে যোগ করুন</string>
+    <string name="act_stop">বন্ধ করুন</string>
+    <string name="cd_settings">সেটিংস</string>
+    <string name="cd_copy_link">লিংক কপি করুন</string>
+    <string name="cd_qr">QR কোড দেখুন</string>
+    <string name="cd_collapse">লাইভ টার্মিনাল দেখান বা লুকান</string>
+
+    <!-- status pill -->
+    <string name="status_idle">প্রস্তুত</string>
+    <string name="status_working">কাজ চলছে…</string>
+    <string name="status_running">চলছে</string>
+    <string name="status_stopped">বন্ধ আছে</string>
+    <string name="status_starting">চালু হচ্ছে</string>
+    <string name="status_error">সমস্যা</string>
+
+    <!-- status headline -->
+    <string name="server_status">সার্ভারের অবস্থা</string>
+    <string name="title_online">চালু ও প্রস্তুত</string>
+    <string name="title_offline">সার্ভার বন্ধ আছে</string>
+    <string name="title_ready">চালু করতে প্রস্তুত</string>
+    <string name="title_action">পদক্ষেপ দরকার</string>
+    <string name="title_starting">চালু হচ্ছে…</string>
+    <string name="title_working">কাজ চলছে…</string>
+    <string name="title_problem">মনোযোগ দরকার</string>
+
+    <string name="stat_uptime">চলার সময়</string>
+    <string name="stat_pid">PID</string>
+    <string name="stat_version">ভার্সন</string>
+
+    <string name="detail_idle">Termux-এর ভেতরে StreamBDIX+ চালাতে \"শুরু\" চাপুন। প্রথমবার? \"সেটআপ\" চাপুন।</string>
+    <string name="detail_last_exit">শেষ রান exit code %1$s দিয়ে শেষ হয়েছে। আবার চালাতে \"শুরু\" চাপুন।</string>
+    <string name="preview_empty">এখনও কোনো লাইভ আউটপুট নেই। \"শুরু\" চাপুন: StreamBDIX+ tmux-এর ভেতরে চালু হলে আউটপুট এখানে দেখা যাবে।</string>
+    <string name="preview_update_script">লাইভ প্রিভিউ চালু করতে সেটিংসে গিয়ে \"হেল্পার স্ক্রিপ্ট আবার ইনস্টল করুন\" বেছে নিন।</string>
+    <string name="msg_busy">Termux-এর উত্তরের অপেক্ষায়…</string>
+    <string name="msg_starting_bg">ব্যাকগ্রাউন্ডে চালু হচ্ছে। npm থেকে সবচেয়ে নতুন StreamBDIX+ দেখে চালু করা হবে। দ্বিতীয় কপি কখনো চালু হয় না।</string>
+    <string name="msg_starting">Termux খোলা হচ্ছে। npm থেকে সবচেয়ে নতুন StreamBDIX+ দেখে চালু করা হবে। দ্বিতীয় কপি কখনো চালু হয় না।</string>
+    <string name="msg_attached">আগে থেকেই চলছে (PID: %1$s)। নতুন কিছু চালু করা হয়নি। Termux-এ দেখতে \"Termux\" চাপুন এবং চালান: tmux attach -t streambdixplus</string>
+    <string name="msg_already_other">আগে থেকেই চলছে (PID: %1$s)। নতুন কিছু চালু করা হয়নি। এটি অন্য Termux সেশনে চলছে; দেখতে Termux খুলুন।</string>
+    <string name="msg_permission_needed">অনুমতি দরকার: \"সেটআপ\" চাপুন এবং লাল চিহ্নগুলো ঠিক করুন।</string>
+    <string name="toast_already_running">StreamBDIX+ আগে থেকেই চলছে।</string>
+    <string name="msg_install_ok">স্ক্রিপ্ট Termux-এর ~/start-streambdixplus.sh-এ ইনস্টল হয়েছে।</string>
+    <string name="msg_stopped_ok">বন্ধ হয়েছে। Termux-ও বন্ধ করা হয়েছে।</string>
+
+    <string name="confirm_stop_title">StreamBDIX+ বন্ধ করবেন?</string>
+    <string name="confirm_stop_msg">এটি চলমান StreamBDIX+ প্রসেস (SIGTERM) বন্ধ করবে এবং তারপর Termux পুরোপুরি বন্ধ করে দেবে।</string>
+
+    <!-- crash counter, watchdog -->
+    <plurals name="crash_note">
+        <item quantity="one">আজ %1$d বার ক্র্যাশ করেছে</item>
+        <item quantity="other">আজ %1$d বার ক্র্যাশ করেছে</item>
+    </plurals>
+    <string name="toast_auto_restart">সার্ভার হঠাৎ বন্ধ হয়ে গেছে। আবার চালু করা হচ্ছে…</string>
+    <string name="toast_restart_limit">সার্ভার বারবার বন্ধ হচ্ছে। কিছুক্ষণের জন্য অটো-রিস্টার্ট থামানো হয়েছে।</string>
+
+    <!-- update check, health test -->
+    <string name="update_both">ইনস্টল করা %1$s · সর্বশেষ %2$s</string>
+    <string name="update_new">ইনস্টল করা %1$s · সর্বশেষ %2$s · আপডেট করতে বন্ধ করে আবার শুরু করুন</string>
+    <string name="update_latest_only">সর্বশেষ ভার্সন: %1$s</string>
+    <string name="health_checking">হেলথ: পরীক্ষা চলছে…</string>
+    <string name="health_ok">হেলথ: ঠিক আছে · %1$d ms</string>
+    <string name="health_ok_named">হেলথ: ঠিক আছে · %1$d ms · %2$s</string>
+    <string name="health_http">হেলথ: HTTP %1$s · %2$d ms</string>
+    <string name="health_fail">হেলথ: ব্যর্থ · %1$s</string>
+    <string name="health_not_running">হেলথ: সার্ভার চলছে না</string>
+    <string name="health_old_script">হেলথ: হেল্পার স্ক্রিপ্ট পুরোনো। সেটিংসে গিয়ে \"হেল্পার স্ক্রিপ্ট আবার ইনস্টল করুন\" বেছে নিন।</string>
+
+    <!-- Stremio link, QR -->
+    <string name="toast_no_stremio">Stremio খোলেনি। লিংক কপি করা হয়েছে: Stremio-র Addons-এ পেস্ট করুন।</string>
+    <string name="qr_title">Stremio লিংক</string>
+    <string name="qr_msg">%1$s\n\nলিংক খুলতে ক্যামেরা অ্যাপ দিয়ে স্ক্যান করুন। StreamBDIX+ শুধু 127.0.0.1-এ শোনে, তাই এই কোড কেবল যে ডিভাইসে সার্ভার চলছে সেখানেই কাজ করবে।</string>
+    <string name="qr_too_long">QR কোডের জন্য লিংকটি অনেক লম্বা।</string>
+
+    <!-- one-time setup / manual fallbacks -->
+    <string name="setup_manual_title">Termux-এ কমান্ডটি চালান</string>
+    <string name="setup_manual_msg">%1$s\n\nনিচের কমান্ডটি ক্লিপবোর্ডে কপি করা হয়েছে। \"Termux খুলুন\" চাপুন, কমান্ডটি পেস্ট করুন (স্ক্রিনে লং-প্রেস করে Paste বেছে নিন, অথবা কিবোর্ডে Ctrl+Shift+V চাপুন) এবং Enter চাপুন।\n\nশেষ হলে Termux পুরোপুরি বন্ধ করে আবার খুলুন, তারপর ফিরে এসে \"আবার পরীক্ষা\" চাপুন।</string>
+    <string name="setup_why_permission">এই অ্যাপের কাছে এখনও Termux-এর RUN_COMMAND অনুমতি নেই, তাই এটি আপনার হয়ে Termux-এ কমান্ড দিতে পারছে না।</string>
+    <string name="setup_why_blocked">Termux এখনও এই অ্যাপের কমান্ড নিচ্ছে না (allow-external-apps চালু নেই)। নিচের কমান্ডটি সেটি চালু করবে।</string>
+    <string name="setup_started">Termux-এ সেটআপ চলছে। কয়েক মিনিট লাগতে পারে, তাই Enter চাপতে বলা পর্যন্ত Termux খোলা রাখুন। শেষে Termux একবার বন্ধ করে আবার খুলুন।</string>
+    <string name="toast_copied">কমান্ড কপি হয়েছে</string>
+
+    <!-- permission help -->
+    <string name="perm_title">অনুমতি দরকার</string>
+    <string name="perm_msg">StreamBDIX+-এর Termux RUN_COMMAND অনুমতি দরকার। কিছু টিভি বক্স সিস্টেম ডায়ালগ বা তার Allow বোতাম দেখায় না, তাই নিচের যেকোনো একটি উপায় বেছে নিন।\n\n• ডায়ালগটি আবার দেখান।\n• অ্যাপ সেটিংস খুলে অনুমতিটি চালু করুন (সব টিভিতে এই স্ক্রিন থাকে না)।\n• পিসি লাগবে না: নিচের কমান্ডটি কপি করে Termux-এ পেস্ট করুন এবং Enter চাপুন। এটি এই ডিভাইসেই adb দিয়ে অনুমতি দেয়। আগে Developer options-এ USB debugging চালু করুন, এবং Android জিজ্ঞেস করলে Always allow বেছে নিন। unauthorized দেখালে কমান্ডটি আরেকবার চালান।</string>
+    <string name="perm_not_defined_note">দ্রষ্টব্য: Android এখনও Termux-এর অনুমতিটি চেনে না। আপনি যদি Termux-এর আগে এই লঞ্চার ইনস্টল করে থাকেন, লঞ্চার আনইনস্টল করে আবার ইনস্টল করুন, তারপর আবার চেষ্টা করুন।\n\n</string>
+    <string name="act_open_termux">Termux খুলুন</string>
+    <string name="act_copy_again">কমান্ড আবার কপি করুন</string>
+    <string name="act_close">বন্ধ করুন</string>
+    <string name="act_cancel">বাতিল</string>
+    <string name="act_try_again">অনুমতির ডায়ালগ আবার দেখান</string>
+    <string name="act_app_settings">অ্যাপ সেটিংস খুলুন</string>
+    <string name="act_copy_selfgrant">কমান্ড কপি করে Termux খুলুন</string>
+    <string name="err_settings_missing">এই ডিভাইসে অ্যাপ-সেটিংস স্ক্রিন নেই। এর বদলে Termux-এ কমান্ডটি ব্যবহার করুন।</string>
+
+    <!-- errors -->
+    <string name="err_termux_missing">Termux ইনস্টল করা নেই। F-Droid বা অফিসিয়াল GitHub রিলিজ থেকে Termux ইনস্টল করুন, একবার খুলুন, তারপর ফিরে আসুন।</string>
+    <string name="err_permission_denied">com.termux.permission.RUN_COMMAND অনুমতি দেওয়া হয়নি।</string>
+    <string name="err_service_missing">Termux RunCommandService পাওয়া যায়নি। আপনার Termux বিল্ড খুব পুরোনো অথবা অফিসিয়াল নয়। F-Droid বা GitHub থেকে Termux আপডেট করুন।</string>
+    <string name="err_security">Android Termux-এর অনুরোধটি প্রত্যাখ্যান করেছে (SecurityException)। RUN_COMMAND অনুমতি দেওয়া আছে কি না দেখুন। Termux-এর আগে লঞ্চার ইনস্টল করে থাকলে লঞ্চার আবার ইনস্টল করুন।</string>
+    <string name="err_not_allowed_now">Android ব্যাকগ্রাউন্ড থেকে Termux সার্ভিস চালু করতে দেয়নি। এই অ্যাপটি সামনে এনে আবার চেষ্টা করুন।</string>
+    <string name="err_termux_failed">Termux একটি ত্রুটি জানিয়েছে: %1$s\n\nallow-external-apps চালু করতে \"সেটআপ\" চাপুন, তারপর Termux রিস্টার্ট করুন।</string>
+    <string name="err_script_missing">Termux-এ ~/start-streambdixplus.sh পাওয়া যায়নি। \"সেটআপ\" চেপে স্ক্রিপ্টের সারিটি ঠিক করুন।</string>
+    <string name="err_node_missing">Termux-এ Node.js ইনস্টল করা নেই। \"সেটআপ\" চেপে Node.js-এর সারিটি ঠিক করুন, অথবা Termux-এ চালান: pkg install nodejs</string>
+    <string name="err_npx_missing">Termux-এ npx পাওয়া যায়নি। এটি npm-এর সাথে আসে। \"সেটআপ\" চেপে Node.js-এর সারিটি ঠিক করুন, অথবা Termux-এ চালান: pkg install nodejs</string>
+    <string name="err_no_result">Termux কোনো ফলাফল দেয়নি। Termux সাম্প্রতিক ভার্সনে আপডেট করুন।</string>
+    <string name="err_timeout">১৫ সেকেন্ডের মধ্যে Termux-এর কোনো উত্তর আসেনি। allow-external-apps দেখতে \"সেটআপ\" চাপুন, Termux রিস্টার্ট করুন, এবং নিশ্চিত করুন Android ব্যাটারি সেভিংয়ের জন্য এটি আটকে দিচ্ছে না।</string>
+    <string name="err_script_failed">স্ক্রিপ্ট %1$d কোড দিয়ে শেষ হয়েছে।\n%2$s</string>
+    <string name="err_unexpected">Termux স্ক্রিপ্ট থেকে অপ্রত্যাশিত উত্তর এসেছে:\n%1$s</string>
+    <string name="err_install_failed">স্ক্রিপ্ট লেখা যায়নি: %1$s</string>
+    <string name="err_asset">অ্যাপের ভেতরের স্ক্রিপ্ট পড়া যায়নি: %1$s</string>
+
+    <!-- live terminal -->
+    <string name="term_title">লাইভ টার্মিনাল</string>
+    <string name="btn_copy">কপি</string>
+    <string name="btn_clear">লগ মুছুন</string>
+    <string name="toast_log_copied">লগ কপি হয়েছে</string>
+    <string name="toast_manifest_copied">ম্যানিফেস্ট লিংক কপি হয়েছে। Stremio-তে পেস্ট করুন।</string>
+    <string name="toast_no_browser">এই ডিভাইসে কোনো ব্রাউজার পাওয়া যায়নি।</string>
+
+    <!-- log export -->
+    <string name="export_title">StreamBDIX+ লগ শেয়ার করুন</string>
+    <string name="export_empty">(লাইভ টার্মিনালের লগ খালি)</string>
+    <string name="export_saved">লগ সেভ হয়েছে: %1$s</string>
+    <string name="export_failed">লগ সেভ করা যায়নি: %1$s</string>
+    <string name="export_no_app">লগ নেওয়ার মতো কোনো অ্যাপ নেই। এটি সেভ হয়েছে: %1$s</string>
+
+    <!-- settings -->
+    <string name="settings_title">সেটিংস</string>
+    <string name="set_boot">বুটের সময় চালু করুন</string>
+    <string name="set_boot_sub">ডিভাইস চালু হলে StreamBDIX+ নিজে থেকে চালু হবে। Android 9-এ ইনস্টলের পর এই অ্যাপটি একবার খুলতে হবে।</string>
+    <string name="set_watchdog">বন্ধ হলে অটো-রিস্টার্ট</string>
+    <string name="set_watchdog_sub">আপনি \"বন্ধ\" না চাপলেও সার্ভার মরে গেলে আবার চালু করে। ১৫ মিনিটে ৩ বার রিস্টার্টের পর থামে।</string>
+    <string name="set_notif">স্ট্যাটাস নোটিফিকেশন</string>
+    <string name="set_notif_sub">শুরু ও বন্ধ বোতামসহ একটি নোটিফিকেশন দেখায় এবং এই স্ক্রিন বন্ধ থাকলেও প্রতি ৩০ সেকেন্ডে সার্ভার পরীক্ষা করে।</string>
+    <string name="set_language">ভাষা</string>
+    <string name="set_battery">ব্যাটারি অপটিমাইজেশন</string>
+    <string name="set_battery_sub">Android যেন ব্যাকগ্রাউন্ডে এই অ্যাপ ও Termux বন্ধ করে না দেয়।</string>
+    <string name="set_diag">সেটআপ ও ডায়াগনস্টিক্স</string>
+    <string name="set_diag_sub">Termux, অনুমতি, Node.js, tmux ও হেল্পার স্ক্রিপ্ট পরীক্ষা করে।</string>
+    <string name="set_export">লগ এক্সপোর্ট</string>
+    <string name="set_export_sub">লাইভ টার্মিনালের লগ ফাইলে সেভ করে শেয়ার করে। বাগ রিপোর্টের জন্য কাজের।</string>
+    <string name="set_copy_setup">সেটআপ কমান্ড কপি করুন</string>
+    <string name="set_copy_setup_sub">হাতে Termux প্রস্তুত করার এক লাইনের কমান্ড।</string>
+    <string name="set_reinstall">হেল্পার স্ক্রিপ্ট আবার ইনস্টল করুন</string>
+    <string name="set_reinstall_sub">অ্যাপের ভেতরের start-streambdixplus.sh আবার Termux-এ লেখে।</string>
+    <string name="set_app_settings">Android অ্যাপ সেটিংস</string>
+    <string name="set_app_settings_sub">এই অ্যাপের অনুমতি, স্টোরেজ ও ব্যাটারি।</string>
+    <string name="set_about">সম্পর্কে</string>
+    <string name="set_about_sub">ভার্সন %1$s</string>
+    <string name="toast_reinstall">হেল্পার স্ক্রিপ্ট আবার ইনস্টল করা হবে।</string>
+    <string name="lang_system">সিস্টেমের ডিফল্ট</string>
+    <string name="lang_title">ভাষা বেছে নিন</string>
+    <string name="about_title">StreamBDIX+ লঞ্চার</string>
+    <string name="about_msg">ভার্সন %1$s\n\nStreamBDIX+-এর একটি ছোট লঞ্চার যা Termux-এর ভেতরে চলে। প্রতিবার \"শুরু\" চাপলে npm-এ streambdixplus-এর সবচেয়ে নতুন রিলিজ দেখে ঠিক সেই ভার্সন চালানো হয়, তাই হাতে কিছু আপডেট করতে হয় না।\n\nসার্ভার শুধু লোকাল: %2$s</string>
+
+    <!-- battery -->
+    <string name="battery_title">ব্যাটারি অপটিমাইজেশন</string>
+    <string name="battery_msg">চার্জ বাঁচাতে Android ব্যাকগ্রাউন্ড অ্যাপ বন্ধ করে দিতে পারে, যা \"বন্ধ হয়ে গেছে\" হওয়ার একটি সাধারণ কারণ। এই অ্যাপ ও Termux দুটোকেই ছাড় দিন।\n\nTermux-এর ক্ষেত্রে Android শুধু নিজের তালিকা থেকে এটি বদলাতে দেয়: তালিকাটি খুলুন, All apps বেছে নিন, Termux-এ ট্যাপ করুন এবং Don\'t optimise (বা Allow) বেছে নিন।</string>
+    <string name="battery_app_btn">এই অ্যাপকে ছাড় দিন</string>
+    <string name="battery_termux_btn">তালিকা খুলে Termux খুঁজুন</string>
+    <string name="toast_battery_termux">All apps বেছে নিন, তারপর Termux, তারপর Don\'t optimise।</string>
+
+    <!-- diagnostics -->
+    <string name="diag_title">সেটআপ ও ডায়াগনস্টিক্স</string>
+    <string name="diag_recheck">আবার পরীক্ষা</string>
+    <string name="diag_fix">ঠিক করুন</string>
+    <string name="diag_checking">পরীক্ষা চলছে…</string>
+    <string name="diag_summary">%2$d টির মধ্যে %1$d টি পরীক্ষা সফল</string>
+    <string name="diag_all_ok">সবকিছু প্রস্তুত। Back চেপে \"শুরু\" চাপুন।</string>
+    <string name="diag_full_setup">Termux-এ সম্পূর্ণ এককালীন সেটআপ চালান</string>
+    <string name="diag_full_setup_hint">Termux প্যাকেজ আপডেট করে, Node.js ও tmux ইনস্টল করে, allow-external-apps চালু করে এবং স্ক্রিপ্ট ইনস্টল করে।</string>
+    <string name="diag_wait">আগে ওপরের ধাপটি ঠিক করুন।</string>
+
+    <string name="chk_termux">Termux ইনস্টল করা আছে</string>
+    <string name="chk_termux_ok">Termux ইনস্টল করা আছে।</string>
+    <string name="chk_termux_bad">Termux পাওয়া যায়নি। F-Droid বা GitHub থেকে ইনস্টল করুন, Play Store থেকে নয়।</string>
+    <string name="chk_perm">RUN_COMMAND অনুমতি</string>
+    <string name="chk_perm_ok">এই অ্যাপ Termux-এ কমান্ড পাঠাতে পারে।</string>
+    <string name="chk_perm_bad">এখনও দেওয়া হয়নি। \"ঠিক করুন\" ডায়ালগ দেখায়, অথবা টিভি ডায়ালগ লুকালে অন্য উপায় দেখায়।</string>
+    <string name="chk_ext">allow-external-apps চালু আছে</string>
+    <string name="chk_ext_ok">Termux এই অ্যাপের কমান্ড নিচ্ছে।</string>
+    <string name="chk_ext_bad">Termux কমান্ড নেয়নি বা উত্তর দেয়নি। Termux-এ এক লাইনের কমান্ডটি চালান, তারপর Termux আবার খুলুন।</string>
+    <string name="chk_node">Node.js পাওয়া গেছে</string>
+    <string name="chk_node_ok">node ও npx আছে।</string>
+    <string name="chk_node_bad">ইনস্টল করা নেই। \"ঠিক করুন\" Termux-এর ভেতরে এটি ইনস্টল করে।</string>
+    <string name="chk_tmux">tmux পাওয়া গেছে</string>
+    <string name="chk_tmux_ok">tmux আছে, তাই \"শুরু\" ব্যাকগ্রাউন্ডে চলে।</string>
+    <string name="chk_tmux_bad">ইনস্টল করা নেই। \"ঠিক করুন\" Termux-এর ভেতরে এটি ইনস্টল করে।</string>
+    <string name="chk_script">স্ক্রিপ্ট ইনস্টল করা আছে</string>
+    <string name="chk_script_ok">~/start-streambdixplus.sh Termux-এ আছে।</string>
+    <string name="chk_script_bad">নেই। \"ঠিক করুন\" অ্যাপের ভেতরের স্ক্রিপ্ট Termux-এ লেখে।</string>
+    <string name="chk_batt_app">ব্যাটারি: এই অ্যাপ</string>
+    <string name="chk_batt_termux">ব্যাটারি: Termux</string>
+    <string name="chk_batt_ok">ব্যাটারি অপটিমাইজেশন থেকে ছাড় পেয়েছে।</string>
+    <string name="chk_batt_bad">প্রস্তাবিত: ছাড় দিন যাতে Android এটি বন্ধ করে না দেয়।</string>
+    <string name="act_get_termux">Termux নিন</string>
+    <string name="termux_get_title">Termux নিন</string>
+    <string name="termux_get_msg">F-Droid বা অফিসিয়াল GitHub রিলিজ থেকে Termux ইনস্টল করুন। Play Store-এর ভার্সন পুরোনো এবং কাজ করে না।\n\nhttps://f-droid.org/packages/com.termux/\nhttps://github.com/termux/termux-app/releases</string>
+    <string name="ext_title">allow-external-apps চালু করুন</string>
+    <string name="ext_msg">এই সেটিং চালু না হলে Termux অন্য অ্যাপের কমান্ড নেয় না। \"Termux খুলুন\" চাপুন, কমান্ডটি পেস্ট করুন (এটি কপি করা হয়েছে), Enter চাপুন, তারপর Termux বন্ধ করে আবার খুলুন এবং \"আবার পরীক্ষা\" চাপুন।</string>
+    <string name="toast_deps_started">Termux-এ ইনস্টল চলছে। Enter চাপতে বলা পর্যন্ত এটি খোলা রাখুন।</string>
+
+    <!-- notification -->
+    <string name="notif_channel">সার্ভারের অবস্থা</string>
+    <string name="notif_running_title">StreamBDIX+ চলছে</string>
+    <string name="notif_running_text">চলার সময় %1$s · PID %2$s</string>
+    <string name="notif_stopped_title">StreamBDIX+ চলছে না</string>
+    <string name="notif_stopped_text">চালু করতে \"শুরু\" চাপুন।</string>
+    <string name="notif_checking">পরীক্ষা চলছে…</string>
+    <string name="notif_permission">অ্যাপ খুলে সেটআপে লাল চিহ্নগুলো ঠিক করুন।</string>
+    <string name="notif_restarting">সার্ভার হঠাৎ বন্ধ হয়ে গেছে। আবার চালু করা হচ্ছে…</string>
+    <string name="notif_start">শুরু</string>
+    <string name="notif_stop">বন্ধ</string>
+</resources>
