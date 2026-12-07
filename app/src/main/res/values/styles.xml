@@ -7,7 +7,7 @@
         <item name="android:colorAccent">@color/accent</item>
     </style>
 
-    <!-- Popup cards (help / confirm / settings dialogs) -->
+    <!-- Popup cards (help / confirm / about dialogs) -->
     <style name="DialogTheme" parent="android:Theme.Material.Dialog">
         <item name="android:windowBackground">@drawable/dialog_bg</item>
         <item name="android:windowNoTitle">true</item>
@@ -30,13 +30,13 @@
         <item name="android:background">@drawable/button_secondary</item>
     </style>
 
-    <!-- Small pill buttons under the terminal (Copy / Clear Logs) -->
+    <!-- Small pill buttons (Add to Stremio, Fix, Re-check) -->
     <style name="PillButton" parent="android:Widget.Material.Button">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">44dp</item>
         <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">0dp</item>
-        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingStart">18dp</item>
         <item name="android:paddingEnd">18dp</item>
         <item name="android:drawablePadding">8dp</item>
         <item name="android:drawableTint">@color/text</item>
@@ -51,75 +51,86 @@
         <item name="android:background">@drawable/button_secondary</item>
     </style>
 
-    <!-- Big two-line action button (Start Operation / Stop Server) -->
-    <style name="BigAction">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">@dimen/button_height</item>
-        <item name="android:layout_marginTop">14dp</item>
-        <item name="android:gravity">center_vertical</item>
+    <!-- Start / Stop pills -->
+    <style name="MainAction">
+        <item name="android:layout_height">56dp</item>
+        <item name="android:gravity">center</item>
         <item name="android:orientation">horizontal</item>
-        <item name="android:paddingStart">22dp</item>
-        <item name="android:paddingEnd">18dp</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
         <item name="android:stateListAnimator">@animator/focus_scale</item>
     </style>
 
-    <!-- List row: round icon, title + subtitle, chevron -->
-    <style name="RowItem">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">@dimen/row_height</item>
-        <item name="android:gravity">center_vertical</item>
-        <item name="android:orientation">horizontal</item>
-        <item name="android:paddingStart">16dp</item>
-        <item name="android:paddingEnd">14dp</item>
-        <item name="android:clickable">true</item>
-        <item name="android:focusable">true</item>
-        <item name="android:background">@drawable/button_row</item>
-    </style>
-
-    <style name="RowIcon">
-        <item name="android:layout_width">48dp</item>
-        <item name="android:layout_height">48dp</item>
-        <item name="android:padding">12dp</item>
-        <item name="android:background">@drawable/circle</item>
-        <item name="android:contentDescription">@null</item>
-    </style>
-
-    <style name="RowTitle">
-        <item name="android:layout_width">match_parent</item>
+    <style name="MainActionText">
+        <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:textColor">@color/text</item>
-        <item name="android:textSize">@dimen/row_title_text</item>
+        <item name="android:textSize">19sp</item>
+        <item name="android:textStyle">bold</item>
     </style>
 
-    <style name="RowSub">
-        <item name="android:layout_width">match_parent</item>
+    <!-- Status / Setup / Termux tiles -->
+    <style name="TileButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">76dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:background">@drawable/button_tile</item>
+        <item name="android:stateListAnimator">@animator/focus_scale</item>
+    </style>
+
+    <style name="TileLabel">
+        <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:fontFamily">sans-serif</item>
-        <item name="android:textColor">@color/text_dim</item>
-        <item name="android:textSize">@dimen/row_sub_text</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <!-- Uptime / PID / Version tiles -->
+    <style name="StatTile">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/tile_stat</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
     </style>
 
     <style name="StatLabel">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginStart">6dp</item>
-        <item name="android:minWidth">44dp</item>
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textColor">@color/text_dim</item>
-        <item name="android:textSize">12sp</item>
+        <item name="android:textSize">13sp</item>
     </style>
 
     <style name="StatValue">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginStart">6dp</item>
+        <item name="android:layout_marginTop">2dp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textColor">@color/text</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">20sp</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:maxLines">1</item>
         <item name="android:text">—</item>
+    </style>
+
+    <style name="IconButton">
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:background">@drawable/bg_focusable</item>
+        <item name="android:focusable">true</item>
+        <item name="android:padding">9dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:tint">@color/text_dim</item>
     </style>
 </resources>

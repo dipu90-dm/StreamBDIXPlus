@@ -52,16 +52,38 @@ final class TermuxBridge {
             + " && adb -s 127.0.0.1:5555 shell pm grant com.streambdixplus.launcher " + PERMISSION_RUN_COMMAND
             + " && echo \"Done. Go back to StreamBDIX+ Launcher.\"";
 
-    /** Same command wrapped for 'bash -c': saves the helper script ($1), runs the setup, keeps the window open. */
-    private static final String SETUP_WRAPPER =
-            "trap ':' INT\n"   // keep this shell alive after Ctrl+C so "Press Enter to close..." still shows
-            + "[ -n \"$1\" ] && { printf '%s' \"$1\" > \"$HOME/start-streambdixplus.sh\"; chmod 700 \"$HOME/start-streambdixplus.sh\"; }\n"
-            + SETUP_COMMAND + "\n"
-            + "rc=$?\n"
-            + "echo\n"
-            + "echo \"[Setup finished, exit code $rc]\"\n"
-            + "read -r -p \"Press Enter to close... \" _\n"
-            + "exit $rc\n";
+    /** Turns on allow-external-apps by hand (needed once, before any app may send commands to Termux). */
+    static final String ALLOW_EXTERNAL_COMMAND =
+            "mkdir -p ~/.termux && touch ~/.termux/termux.properties"
+            + " && { grep -q '^allow-external-apps = true$' ~/.termux/termux.properties || echo \"allow-external-apps = true\" >> ~/.termux/termux.properties; }"
+            + " && termux-reload-settings && echo \"Done. Close and reopen Termux, then go back to StreamBDIX+.\"";
+
+    /** Installs what the launcher needs inside Termux (visible session). */
+    static final String INSTALL_DEPS_COMMAND =
+            "{ pkg uninstall -y nodejs-lts >/dev/null 2>&1 || true; } && pkg install -y nodejs tmux";
+
+    /**
+     * Read-only check run inside Termux. It also proves that Termux accepts commands from this app
+     * (allow-external-apps): if the command is refused, no answer comes back.
+     */
+    static final String DIAG_COMMAND =
+            "for t in node npx tmux; do if command -v \"$t\" >/dev/null 2>&1; then echo \"$(echo $t | tr a-z A-Z)=ok\"; else echo \"$(echo $t | tr a-z A-Z)=missing\"; fi; done;"
+            + " if [ -f \"" + HOME_DIR + "/start-streambdixplus.sh\" ]; then echo SCRIPT=ok; else echo SCRIPT=missing; fi";
+
+    private static String wrapVisible(String command) {
+        return "trap ':' INT\n"   // keep this shell alive after Ctrl+C so "Press Enter to close..." still shows
+                + "[ -n \"$1\" ] && { printf '%s' \"$1\" > \"$HOME/start-streambdixplus.sh\"; chmod 700 \"$HOME/start-streambdixplus.sh\"; }\n"
+                + command + "\n"
+                + "rc=$?\n"
+                + "echo\n"
+                + "echo \"[Finished, exit code $rc]\"\n"
+                + "read -r -p \"Press Enter to close... \" _\n"
+                + "exit $rc\n";
+    }
+
+    /** The command wrapped for 'bash -c': saves the helper script ($1), runs the command, keeps the window open. */
+    private static final String SETUP_WRAPPER = wrapVisible(SETUP_COMMAND);
+    private static final String DEPS_WRAPPER = wrapVisible(INSTALL_DEPS_COMMAND);
 
     private static final String EXTRA_PATH = "com.termux.RUN_COMMAND_PATH";
     private static final String EXTRA_ARGUMENTS = "com.termux.RUN_COMMAND_ARGUMENTS";
@@ -77,6 +99,8 @@ final class TermuxBridge {
     static final String ACTION_RESULT = "com.streambdixplus.launcher.TERMUX_RESULT";
     static final String EXTRA_REQUEST_ID = "request_id";
     static final String EXTRA_RESULT_BUNDLE = "result";   // Bundle: stdout, stderr, exitCode, err, errmsg
+    /** Same, for the status-notification service (so the two receivers never see each other's answers). */
+    static final String ACTION_RESULT_SERVICE = "com.streambdixplus.launcher.TERMUX_RESULT_SERVICE";
 
     private TermuxBridge() {}
 
@@ -114,6 +138,40 @@ final class TermuxBridge {
     /** Harmless background command, used to find out whether Termux accepts commands from this app. */
     static String probe(Context ctx, PendingIntent resultIntent) {
         return runCommand(ctx, BASH_PATH, new String[]{"-c", "echo ok"}, true, resultIntent);
+    }
+
+    /** Runs "bash start-streambdixplus.sh <args...>" in the background; the answer goes to the PendingIntent. */
+    static String runScript(Context ctx, PendingIntent resultIntent, String... args) {
+        String[] full = new String[args.length + 1];
+        full[0] = SCRIPT_PATH;
+        System.arraycopy(args, 0, full, 1, args.length);
+        return runCommand(ctx, BASH_PATH, full, true, resultIntent);
+    }
+
+    /** Runs the read-only environment check (see DIAG_COMMAND) in the background. */
+    static String runDiagnostics(Context ctx, PendingIntent resultIntent) {
+        return runCommand(ctx, BASH_PATH, new String[]{"-c", DIAG_COMMAND}, true, resultIntent);
+    }
+
+    /** Installs nodejs and tmux in a visible Termux session. */
+    static String runInstallDepsForeground(Context ctx) {
+        return runCommand(ctx, BASH_PATH,
+                new String[]{"-c", DEPS_WRAPPER, "streambdixplus-deps", ""}, false, null);
+    }
+
+    /** Turns "KEY=value" lines into a map. Keys are upper-case letters and underscores. */
+    static java.util.Map<String, String> parseKeyValues(String text) {
+        java.util.Map<String, String> map = new java.util.HashMap<>();
+        for (String line : text.split("\\r?\\n")) {
+            int i = line.indexOf('=');
+            if (i > 0) {
+                String key = line.substring(0, i).trim();
+                if (key.matches("[A-Z_]+")) {
+                    map.put(key, line.substring(i + 1).trim());
+                }
+            }
+        }
+        return map;
     }
 
     /** Runs the one-time setup in a visible Termux session and also saves the bundled helper script. */
